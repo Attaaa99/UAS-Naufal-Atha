@@ -27,7 +27,7 @@ st.markdown("""
 .calc-title {
     color: #ff2d8d;
     text-align: center;
-    font-size: clamp(28px, 5vw, 45px); /* Responsif otomatis */
+    font-size: clamp(28px, 5vw, 45px);
     font-weight: bold;
     text-shadow: 0 0 20px #ff2d8d;
     margin-bottom: 20px;
@@ -47,14 +47,14 @@ st.markdown("""
     background: #0d0d19;
     border: 2px solid #ff2d8d;
     border-radius: 15px;
-    padding: clamp(10px, 3vw, 20px);
+    padding: clamp(12px, 3vw, 20px);
     text-align: right;
     min-height: 80px;
     box-shadow: 0 0 15px rgba(255, 45, 141, 0.2);
 }
 
 .display-main {
-    font-size: clamp(30px, 6vw, 48px);
+    font-size: clamp(32px, 6vw, 48px);
     font-weight: bold;
     color: #ffffff;
     font-family: monospace;
@@ -70,24 +70,13 @@ st.markdown("""
 /* General button styling */
 .stButton > button {
     width: 100%;
-    height: 55px; /* Sedikit diperkecil agar pas di HP */
-    font-size: clamp(16px, 4vw, 22px); /* Ukuran font fleksibel */
+    height: 55px;
+    font-size: clamp(15px, 3.5vw, 22px);
     font-weight: bold;
     border-radius: 12px;
     border: none;
     transition: all 0.1s ease;
     padding: 0px 2px;
-}
-
-/* Responsive adjust untuk HP */
-@media (max-width: 768px) {
-    .stButton > button {
-        height: 50px; /* Lebih pendek di HP agar tidak makan tempat */
-    }
-    /* Memaksa tombol ENTER tidak terlalu tinggi di HP */
-    .stButton > button[key="act-enter"] {
-        height: 110px !important; 
-    }
 }
 
 /* Angka */
@@ -125,13 +114,36 @@ st.markdown("""
 .stButton > button[key="act-enter"] {
     background-color: #ff2d8d;
     color: black;
-    height: 165px; /* Disesuaikan dengan tinggi 3 baris tombol di sampingnya */
+    height: 165px;
 }
 
 /* Sidebar */
 [data-testid="stSidebar"] {
     background-color: #0b0b15;
     border-right: 2px solid #ff2d8d;
+}
+
+/* ===================================================
+   TRICK FIX UNTUK HP: MEMAKSA KEYPAD TETAP HORIZONTAL
+   =================================================== */
+@media (max-width: 768px) {
+    /* Cari baris kolom yang berisi tombol kalkulator, paksa agar tidak vertikal */
+    div[data-testid="stHorizontalBlock"]:has(button[key*="op-"]),
+    div[data-testid="stHorizontalBlock"]:has(button[key*="num-"]),
+    div[data-testid="stHorizontalBlock"]:has(button[key*="act-"]) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+    }
+    
+    /* Sesuaikan tinggi tombol khusus di HP agar pas di layar */
+    .stButton > button {
+        height: 48px;
+    }
+    .stButton > button[key="act-enter"] {
+        height: 145px !important;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -149,7 +161,7 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 # =========================
-# FUNGSI INTERAKSI LOGIKA (TETAP SAMA)
+# FUNGSI INTERAKSI LOGIKA
 # =========================
 def input_angka(angka):
     st.session_state.current_input += str(angka)
@@ -179,6 +191,9 @@ def aksi_c():
 def aksi_ac():
     st.session_state.stack = []
     st.session_state.current_input = ""
+
+def aksi_hapus_riwayat():
+    st.session_state.history = []
 
 def eksekusi_matematika(operator):
     if st.session_state.current_input != "":
@@ -256,7 +271,6 @@ pilihan_menu = st.sidebar.radio("Pindah Halaman:", ["🧮 Kalkulator RPN", "📜
 if pilihan_menu == "🧮 Kalkulator RPN":
     st.markdown("<div class='calc-title'>RPN CALCULATOR</div>", unsafe_allow_html=True)
 
-    # Menggunakan gap="small" agar kolom tidak terlalu renggang di HP
     kol_kiri, kol_kanan = st.columns([1, 1.2], gap="small")
 
     with kol_kiri:
@@ -302,7 +316,6 @@ if pilihan_menu == "🧮 Kalkulator RPN":
         r2[4].button("x",    key="op-mul",  on_click=eksekusi_matematika, args=("*",))
 
         # Grid Kombinasi Angka dan ENTER samping kanan
-        # Mengubah rasio agar layout di HP tidak terlalu sempit tertekan ke kiri
         sub_kiri, sub_kanan = st.columns([3.8, 1.2])
 
         with sub_kiri:
@@ -328,7 +341,7 @@ if pilihan_menu == "🧮 Kalkulator RPN":
             k3[3].button(".", key="num-dot", on_click=input_desimal)
 
         with sub_kanan:
-            # Tombol Enter Panjang Vertikal (Teks disederhanakan agar tidak merusak lebar tombol di HP)
+            # Tombol Enter
             st.button("ENTER", key="act-enter", on_click=aksi_enter)
 
         # Baris Paling Bawah - Angka 0 Lebar dan Reset AC
@@ -338,7 +351,7 @@ if pilihan_menu == "🧮 Kalkulator RPN":
         r4[2].markdown("<div style='padding-top:15px; color:#555; font-size:10px; font-weight:bold; text-align:center;'>LIFO PRO</div>", unsafe_allow_html=True)
 
 # -------------------------
-# HALAMAN 2: RIWAYAT (FIXED)
+# HALAMAN 2: RIWAYAT (FIXED CLEAN)
 # -------------------------
 elif pilihan_menu == "📜 Riwayat Perhitungan":
     st.markdown("<div class='calc-title'>RIWAYAT PERHITUNGAN</div>", unsafe_allow_html=True)
@@ -347,9 +360,8 @@ elif pilihan_menu == "📜 Riwayat Perhitungan":
         df_logs = pd.DataFrame(st.session_state.history)
         st.dataframe(df_logs, use_container_width=True)
         
-        if st.button("Hapus Semua Riwayat", key="act-del-hist"):
-            st.session_state.history = []
-            st.rerun()
+        # Menggunakan on_click callback bawaan Streamlit (Menghapus st.rerun yang tidak stabil)
+        st.button("Hapus Semua Riwayat", key="act-del-hist", on_click=aksi_hapus_riwayat)
     else:
         st.info("Belum ada riwayat operasi matematika yang tersimpan.")
 
